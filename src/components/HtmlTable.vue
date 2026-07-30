@@ -1,47 +1,32 @@
 <script setup lang="ts">
 import { useFetch } from "@vueuse/core";
-import Papa from "papaparse";
 import { computed } from "vue";
+import { parseCsvTable } from "../utils/parseCsvTable";
+import { parseMarkdownTable } from "../utils/parseMarkdownTable";
 
 const props = defineProps<{
   src: string;
 }>();
 
-const { data: csv, error, isFetching, isFinished } = useFetch<string>(props.src).get().text();
+const { data: rawText, error, isFetching, isFinished } = useFetch<string>(props.src).get().text();
 
-const emptyParsed = (parseError: string | null) => {
-  return {
-    headers: [] as string[],
-    dataRows: [] as string[][],
-    parseError,
-  };
-};
+const isMarkdownSource = computed(() => {
+  const normalizedSrc = props.src.split("?")[0].toLowerCase();
+  return normalizedSrc.endsWith(".md") || normalizedSrc.endsWith(".markdown");
+});
 
 const parsed = computed(() => {
-  const text = csv.value;
+  const text = rawText.value;
 
   if (!text) {
-    return emptyParsed(null);
-  }
-
-  try {
-    const result = Papa.parse<string[]>(text, { skipEmptyLines: true });
-    const hasParseErrors = (result.errors?.length ?? 0) > 0;
-
-    if (hasParseErrors) {
-      console.error(result.errors);
-    }
-
-    const data = (result.data ?? []) as unknown as string[][];
     return {
-      headers: (data[0] ?? []) as string[],
-      dataRows: data.slice(1),
-      parseError: hasParseErrors ? "CSVパース失敗" : null,
+      headers: [] as string[],
+      dataRows: [] as string[][],
+      parseError: null,
     };
-  } catch (e) {
-    console.error(e);
-    return emptyParsed("CSVパース失敗");
   }
+
+  return isMarkdownSource.value ? parseMarkdownTable(text) : parseCsvTable(text);
 });
 
 const fetchErrorMessage = computed(() => {

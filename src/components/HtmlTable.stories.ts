@@ -11,8 +11,20 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
+export const LoadCsv: Story = {
   args: {
     src: "/data/materials.csv",
+  },
+};
+
+export const LoadMarkdown: Story = {
+  args: {
+    src: "/data/materials.md",
+  },
+};
+
+export const LoadError: Story = {
+  args: {
+    src: "/data/not-found.csv",
   },
 };
