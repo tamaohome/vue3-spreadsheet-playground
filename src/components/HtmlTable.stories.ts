@@ -23,6 +23,10 @@ const HtmlTableWithRaw = defineComponent({
       type: String,
       required: true,
     },
+    noHeader: {
+      type: Boolean,
+      default: false,
+    },
   },
   setup(props) {
     const { data: rawText } = useFetch<string>(props.src).get().text();
@@ -36,7 +40,7 @@ const HtmlTableWithRaw = defineComponent({
   template: `
     <div>
       <h2>テーブル</h2>
-      <HtmlTable :src="src" />
+      <HtmlTable :src="src" :no-header="noHeader" />
       <h2>ソース</h2>
       <pre v-if="rawTextDisplay"><code>{{ rawTextDisplay }}</code></pre>
     </div>
@@ -46,6 +50,24 @@ const HtmlTableWithRaw = defineComponent({
 export const LoadCsv: Story = {
   args: {
     src: "/data/materials.csv",
+  },
+  render: (args) => ({
+    components: {
+      HtmlTableWithRaw,
+    },
+    setup() {
+      return {
+        args,
+      };
+    },
+    template: `<HtmlTableWithRaw v-bind="args" />`,
+  }),
+};
+
+export const LoadCsvWithoutHeader: Story = {
+  args: {
+    src: "/data/materials.csv",
+    noHeader: true,
   },
   render: (args) => ({
     components: {

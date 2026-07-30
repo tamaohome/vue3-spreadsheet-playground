@@ -6,6 +6,7 @@ import { parseMarkdownTable } from "../utils/parseMarkdownTable";
 
 const props = defineProps<{
   src: string;
+  noHeader?: boolean;
 }>();
 
 const { data: rawText, error, isFetching, isFinished } = useFetch<string>(props.src).get().text();
@@ -29,6 +30,18 @@ const parsed = computed(() => {
   return isMarkdownSource.value ? parseMarkdownTable(text) : parseCsvTable(text);
 });
 
+const hasHeaderRow = computed(() => {
+  return !props.noHeader && parsed.value.headers.length > 0;
+});
+
+const displayRows = computed(() => {
+  if (props.noHeader && parsed.value.headers.length > 0) {
+    return [parsed.value.headers, ...parsed.value.dataRows];
+  }
+
+  return parsed.value.dataRows;
+});
+
 const fetchErrorMessage = computed(() => {
   if (!isFinished.value) return null;
   if (error.value) return "CSV取得失敗";
@@ -41,8 +54,8 @@ const fetchErrorMessage = computed(() => {
     <div v-if="isFetching && !isFinished">読み込み中...</div>
     <div v-else-if="fetchErrorMessage">{{ fetchErrorMessage }}</div>
     <div v-else-if="parsed.parseError">{{ parsed.parseError }}</div>
-    <table v-else-if="parsed.headers.length">
-      <thead>
+    <table v-else-if="hasHeaderRow || displayRows.length">
+      <thead v-if="hasHeaderRow">
         <tr>
           <th v-for="(header, index) in parsed.headers" :key="index">
             {{ header }}
@@ -50,7 +63,7 @@ const fetchErrorMessage = computed(() => {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(row, rowIndex) in parsed.dataRows" :key="rowIndex">
+        <tr v-for="(row, rowIndex) in displayRows" :key="rowIndex">
           <td v-for="(cell, cellIndex) in row" :key="cellIndex">
             {{ cell }}
           </td>
