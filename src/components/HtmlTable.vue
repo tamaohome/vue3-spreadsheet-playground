@@ -7,32 +7,66 @@ const props = defineProps<{
   src: string;
 }>();
 
-const { data: csv } = useFetch(props.src).get().text();
+const { data: csv, error, isFetching, isFinished } = useFetch<string>(props.src).get().text();
 
-const rows = computed(() => {
-  if (!csv.value) return [];
+const emptyParsed = (parseError: string | null) => {
+  return {
+    headers: [] as string[],
+    dataRows: [] as string[][],
+    parseError,
+  };
+};
 
-  return Papa.parse<string[]>(csv.value, {
-    skipEmptyLines: true,
-  }).data;
+const parsed = computed(() => {
+  const text = csv.value;
+
+  if (!text) {
+    return emptyParsed(null);
+  }
+
+  try {
+    const result = Papa.parse<string[]>(text, { skipEmptyLines: true });
+    const hasParseErrors = (result.errors?.length ?? 0) > 0;
+
+    if (hasParseErrors) {
+      // eslint-disable-next-line no-console
+      console.error(result.errors);
+    }
+
+    const data = (result.data ?? []) as unknown as string[][];
+    return {
+      headers: (data[0] ?? []) as string[],
+      dataRows: data.slice(1),
+      parseError: hasParseErrors ? "CSVパース失敗" : null,
+    };
+  } catch (e) {
+    console.error(e);
+    return emptyParsed("CSVパース失敗");
+  }
 });
 
-const headers = computed(() => rows.value[0] ?? []);
-const dataRows = computed(() => rows.value.slice(1));
+const fetchErrorMessage = computed(() => {
+  if (!isFinished.value) return null;
+  if (error.value) return "CSV取得失敗";
+  return null;
+});
 </script>
 
 <template>
   <div>
-    <table v-if="rows.length">
+    <div v-if="isFetching && !isFinished">読み込み中...</div>
+    <div v-else-if="fetchErrorMessage">{{ fetchErrorMessage }}</div>
+    <div v-else-if="parsed.parseError">{{ parsed.parseError }}</div>
+    <table v-else-if="parsed.headers.length">
       <thead>
         <tr>
-          <th v-for="(header, index) in headers" :key="index">
+          <th v-for="(header, index) in parsed.headers" :key="index">
             {{ header }}
           </th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(row, rowIndex) in dataRows" :key="rowIndex">
+        <tr v-for="(row, rowIndex) in parsed.dataRows" :key="rowIndex">
           <td v-for="(cell, cellIndex) in row" :key="cellIndex">
             {{ cell }}
           </td>
