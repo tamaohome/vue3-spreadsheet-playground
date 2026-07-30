@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useFetch } from "@vueuse/core";
 import { computed } from "vue";
-import { parseCsvTable } from "../utils/parseCsvTable";
-import { parseMarkdownTable } from "../utils/parseMarkdownTable";
+import { parseCsvTable } from "@/utils/parseCsvTable";
+import { parseMarkdownTable } from "@/utils/parseMarkdownTable";
 
 const props = defineProps<{
   src: string;
